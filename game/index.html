@@ -2,7 +2,8 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Stardust Rings</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#090e22;color:#f2f6ff;font:15px system-ui;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none}button{font:inherit;color:inherit;background:#192940;border:1px solid #608da8;border-radius:6px;padding:10px 16px;cursor:pointer}button:hover,button:focus-visible{background:#2d5871}#panel{position:absolute;inset:0;display:grid;place-items:center;background:#080d2260;padding:16px}#panel[hidden]{display:none}article{width:min(570px,100%);max-height:90vh;overflow:auto;padding:clamp(20px,5vw,45px);background:#0d1629f5;border:1px solid #56728a;border-radius:16px;box-shadow:0 20px 80px #040817a0}h1{font-size:clamp(36px,7vw,75px);line-height:.95;margin:12px 0 22px;letter-spacing:-.055em}p{line-height:1.5;color:#c3d7e6}#options{position:absolute;right:14px;top:12px;display:flex;gap:6px}#hud{position:absolute;inset:0;pointer-events:none;padding:14px;text-shadow:0 2px 5px #020615}#hud[hidden]{display:none}#instruments{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:7px}#instruments span{min-width:76px;text-align:center;padding:6px 8px;border-bottom:2px solid #74e9ff;background:#0a172cdb;font:13px monospace}#stats,#missions{width:max-content;max-width:100%;background:#0a172cdb;padding:8px 12px;border-left:2px solid #74e9ff;margin-bottom:5px;font:13px/1.5 monospace}#banner{position:absolute;top:27%;width:100%;left:0;text-align:center;font-size:clamp(20px,4vw,44px);letter-spacing:.13em;font-weight:800}progress{accent-color:#65eaff;width:75px;height:10px}
-article small{color:#8cdeef;letter-spacing:.18em;font-weight:700}h1{color:#f1f6ff}#action{background:#a1eeff;color:#102137;font-weight:750}#action:hover{background:#d0f8ff}#banner{color:#dcf8ff;text-shadow:0 2px 16px #161934,0 2px 4px #161934;top:34%}#instruments small{color:#9de9ff;letter-spacing:.13em}#instruments i{display:block;height:4px;margin-top:5px;background:linear-gradient(90deg,#83eafe var(--mark),#38516b var(--mark));border-radius:3px}#dash-button{display:none;position:absolute;right:15px;bottom:85px;pointer-events:auto;touch-action:none}@media(pointer:coarse){#dash-button{display:block}}@media(max-width:460px){#hud{padding-top:62px}#banner{top:47%}#missions,#stats{font-size:11px}}
+article small{color:#8cdeef;letter-spacing:.18em;font-weight:700}h1{color:#f1f6ff}#action{background:#a1eeff;color:#102137;font-weight:750}#action:hover{background:#d0f8ff}#banner{color:#dcf8ff;text-shadow:0 2px 16px #161934,0 2px 4px #161934;top:34%}#instruments small{color:#9de9ff;letter-spacing:.13em}#instruments i{position:relative;display:block;height:8px;margin:6px 2px 0;border-bottom:1px solid #69869e;background:repeating-linear-gradient(90deg,#69869e 0 1px,transparent 1px 20%) left bottom/100% 4px no-repeat;border-right:1px solid #69869e}
+#instruments i::after{content:'';position:absolute;left:clamp(1px,var(--mark),calc(100% - 1px));top:0;width:2px;height:8px;transform:translateX(-50%);background:#a5f5ff;box-shadow:0 0 5px #76e9ff}#dash-button{display:none;position:absolute;right:15px;bottom:85px;pointer-events:auto;touch-action:none}@media(pointer:coarse){#dash-button{display:block}}@media(max-width:460px){#hud{padding-top:62px}#banner{top:47%}#missions,#stats{font-size:11px}}
 </style>
 <canvas aria-label="Stardust Rings flight view"></canvas>
 <div id="hud" hidden><div id="stats"><div id="score"></div><div id="hull"></div><div><label id="dash-label" for="energy"></label> <progress id="energy" max="100"></progress></div></div><div id="missions"></div><div id="instruments"></div><div id="banner"></div><button id="dash-button">Dash</button></div>
@@ -152,6 +153,11 @@ function poly(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach((
 const river=z=>Math.sin(z*.0014)*170+Math.sin(z*.0032)*48;
 function terrain(){
  const z0=Math.floor(run.z/95)*95;
+ const strata=[
+  [160,-114,'#664953'],[180,-94,'#9e6261'],[200,-74,'#bc7e72'],
+  [211,-64,'#88535c'],[236,-44,'#a96665'],[245,-35,'#593b50'],
+  [274,-13,'#805061'],[294,7,'#bc8273'],[302,14,'#986276'],[330,35,'#a36b70']
+ ];
  for(let i=34;i>=1;i--){
   const a=z0+i*95,b=a+95;if(a-run.z<20)continue;
   const curve=z=>river(z);
@@ -159,17 +165,32 @@ function terrain(){
   strip(-1900,1900,-115,-115,i%2?'#684c59':'#604553');
   strip(-43,43,-113,-113,i%2?'#4b9bac':'#448fa5');
   for(const side of [-1,1]){
-   strip(side*160,side*245,-114,-35,i%2?'#a26668':'#8d5861');
-   strip(side*245,side*330,-35,35,i%2?'#684558':'#745066');
+   for(let band=0;band<strata.length-1;band++){
+    const [left,low,color]=strata[band], [right,high]=strata[band+1];
+    const relief=z=>Math.sin(z*.004+side)*12;
+    poly([project(curve(a)+side*left,low+(band===0?0:1)*relief(a),a),
+          project(curve(a)+side*right,high+(band===strata.length-2?0:1)*relief(a),a),
+          project(curve(b)+side*right,high+(band===strata.length-2?0:1)*relief(b),b),
+          project(curve(b)+side*left,low+(band===0?0:1)*relief(b),b)],color);
+   }
    strip(side*330,side*650,35,35,i%2?'#925968':'#a36b70');
   }
  }
 }
 function plane(){
  ctx.save();ctx.translate(cx,h*.69);ctx.scale(clamp(w/850,.65,1.35),clamp(w/850,.65,1.35));ctx.rotate(run.bank);
+ const exhaustLength=(run.dash?92:45)+Math.sin(run.t*34)*5;
+ const exhaust=ctx.createLinearGradient(0,29,0,29+exhaustLength);
+ exhaust.addColorStop(0,'#efffff');exhaust.addColorStop(.24,'#53defed9');exhaust.addColorStop(1,'#4287ff00');
+ poly([[-7,29],[7,29],[4,46],[0,29+exhaustLength],[-4,46]],exhaust);
  poly([[-76,23],[-27,-5],[-10,-8],[0,-24],[10,-8],[27,-5],[76,23],[67,29],[16,18],[0,34],[-16,18],[-67,29]],'#bac9dd');
  poly([[-76,23],[-13,8],[-8,17],[-67,29]],'#637b9d');poly([[76,23],[13,8],[8,17],[67,29]],'#637b9d');
  poly([[-29,27],[-7,17],[7,17],[29,27],[23,32],[0,27],[-23,32]],'#e3eaf4');
+ for(const side of [-1,1]){
+  poly([[58*side,13],[65*side,17],[58*side,27],[51*side,25]],'#ffad71');
+  poly([[18*side,25],[19*side,10],[24*side,13],[27*side,29]],'#426784');
+  poly([[19*side,10],[24*side,13],[26*side,23],[22*side,20]],'#a5c9de');
+ }
  poly([[0,-31],[10,-10],[13,17],[6,31],[-6,31],[-13,17],[-10,-10]],'#f0f0f6');
  poly([[0,-23],[7,-8],[5,1],[-5,1],[-7,-8]],'#235e82');
  poly([[0,-4],[5,23],[0,29],[-2,17]],'#e79c65');
@@ -224,6 +245,9 @@ function object(o){
   poly([[0,-d],[d,0],[0,d],[-d,0]],color);
   if(o.kind==='shield'){ctx.strokeStyle='#152d40';ctx.lineWidth=Math.max(1,d*.15);ctx.strokeRect(-d*.29,-d*.29,d*.58,d*.58);}
  }else{
+  ctx.shadowBlur=clamp(radius*.45,8,32);
+  ctx.globalAlpha=.28;ctx.lineWidth=clamp(s*11,3,24);ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke();
+  ctx.globalAlpha=1;
   ctx.lineWidth=clamp(s*4,1.4,13);ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke();
   ctx.shadowBlur=0;ctx.lineWidth=1;ctx.strokeStyle='#f5ffff';ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke();
   for(let i=0;i<8;i++){const a=i*Math.PI/4+run.t*.36;ctx.beginPath();ctx.arc(Math.cos(a)*radius*1.13,Math.sin(a)*radius*1.13,clamp(s*1.7,.6,4),0,Math.PI*2);ctx.fill();}
@@ -243,6 +267,9 @@ function draw(){
  if(r.grace&&Math.floor(r.grace*13)%2)ctx.globalAlpha=.44;
  plane();ctx.globalAlpha=1;
  if(r.shield){ctx.strokeStyle='#7fffc47c';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,h*.69+5,Math.max(53,w*.08),45,0,0,Math.PI*2);ctx.stroke();}
+ const vignette=ctx.createRadialGradient(cx,h*.53,Math.min(w,h)*.28,cx,h*.53,Math.hypot(cx,h*.53));
+ vignette.addColorStop(0,'#08102500');vignette.addColorStop(1,'#05091670');
+ ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
  if(r.flash){ctx.fillStyle=r.grace?'#ff5355':'#89ebff';ctx.globalAlpha=r.flash*.55;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;}
 }
 function hud(){
@@ -253,7 +280,7 @@ function hud(){
  $('missions').innerHTML=r.missions.map(missionText).join('<br>');
  const heading=(360+Math.round(r.bank*47))%360,speed=Math.round((r.speed||150)*3.6);
  const gauges=[['ALT',Math.round(115+r.y+(r.stage===0?0:r.stage===1?1300+(r.t-26)*72:3450+(r.t-55)*42))+' m',clamp((r.y+72)/277,0,1)],['SPD',speed+' km/h',speed/1350],['HDG',String(heading).padStart(3,'0')+'°',.5+r.bank*.6]];
- $('instruments').innerHTML=gauges.map(([label,value,amount])=>'<span><small>'+label+'</small><br>'+value+'<i style="--mark:'+Math.round(amount*100)+'%"></i></span>').join('');
+ $('instruments').innerHTML=gauges.map(([label,value,amount])=>'<span><small>'+label+'</small><br>'+value+'<i style="--mark:'+Math.round(amount*100)+'%" aria-hidden="true"></i></span>').join('');
  const messages={near:tr('NEAR MISS +75','惊险擦过 +75'),shield:tr('SHIELD ONLINE','护盾已开启'),mission:tr('MISSION COMPLETE +500','任务完成 +500'),miss:tr('RING MISSED','错过光环')};
  $('banner').textContent=r.announce?(messages[r.message]||[tr('TWILIGHT CANYON','暮光峡谷'),tr('CLOUD LAYER','云海'),tr('NIGHT SKY','星夜')][r.stage]):'';
  $('banner').style.opacity=Math.min(1,r.announce*2);
